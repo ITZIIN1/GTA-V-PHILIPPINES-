@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA V Philippines - Luzon Map</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { overflow: hidden; background: #87CEEB; font-family: Arial, sans-serif; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; color: #fff;
+      background: rgba(0,0,0,0.65); padding: 10px 14px; border-radius: 10px;
+      font-size: 13px; z-index: 10; border-left: 4px solid #fcd116;
+    }
+    #hud b { color: #fcd116; font-size: 15px; }
+    .controls-left {
+      position: fixed; bottom: 20px; left: 20px;
+      display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px);
+      gap: 6px; z-index: 10;
+    }
+    .controls-right {
+      position: fixed; bottom: 20px; right: 20px;
+      display: flex; flex-direction: column; gap: 10px; z-index: 10;
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.25); color: #fff; border: 2px solid rgba(255,255,255,0.65);
+      border-radius: 14px; font-weight: bold; font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px); touch-action: manipulation;
+    }
+    .btn:active { background: rgba(252, 209, 22, 0.8); color: #000; }
+    #btn-up { grid-column: 2; grid-row: 1; }
+    #btn-left { grid-column: 1; grid-row: 2; }
+    #btn-down { grid-column: 2; grid-row: 2; }
+    #btn-right { grid-column: 3; grid-row: 2; }
+    .action-btn { width: 98px; height: 54px; background: rgba(0, 56, 168, 0.75); }
+    #btn-enter { display: none; background: rgba(206, 17, 38, 0.85); }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <b>GTA V PH: LUZON MAP</b><br/>
+    Area: <span id="area-text">EDSA Highway</span> | Speed: <span id="speed-text">0</span> km/h
+  </div>
+
+  <div class="controls-left">
+    <div class="btn" id="btn-up">▲</div>
+    <div class="btn" id="btn-left">◀</div>
+    <div class="btn" id="btn-down">▼</div>
+    <div class="btn" id="btn-right">▶</div>
+  </div>
+
+  <div class="controls-right">
+    <div class="btn action-btn" id="btn-enter">JEEPNEY</div>
+    <div class="btn action-btn" id="btn-jump">JUMP</div>
+  </div>
+
+  <script src="https://cloudflare.com"></script>
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7ec0ee);
+    scene.fog = new THREE.Fog(0x7ec0ee, 50, 220);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 350);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    // Lights
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.95));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(60, 120, 60);
+    scene.add(dirLight);
+
+    // Luzon Ground
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(500, 500),
+      new THREE.MeshLambertMaterial({ color: 0x3e803e })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    // Main Highways (EDSA & Taft Ave)
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x262626 });
+    const edsa = new THREE.Mesh(new THREE.PlaneGeometry(22, 500), roadMat);
+    edsa.rotation.x = -Math.PI / 2; edsa.position.y = 0.05;
+    scene.add(edsa);
+
+    const taft = new THREE.Mesh(new THREE.PlaneGeometry(500, 20), roadMat);
+    taft.rotation.x = -Math.PI / 2; taft.position.y = 0.06;
+    scene.add(taft);
+
+    // Yellow Center Road Lines
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xfcd116 });
+    for (let z = -220; z <= 220; z += 14) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 6), lineMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(0, 0.08, z);
+      scene.add(dash);
+    }
+
+    // LANDMARK 1: Luneta Park & Rizal Monument (North-West)
+    const parkGrass = new THREE.Mesh(new THREE.BoxGeometry(50, 0.2, 50), new THREE.MeshLambertMaterial({ color: 0x2ecc71 }));
+    parkGrass.position.set(-45, 0.1, -45);
+    scene.add(parkGrass);
+
+    const monumentBase = new THREE.Mesh(new THREE.BoxGeometry(8, 3, 8), new THREE.MeshLambertMaterial({ color: 0xbdc3c7 }));
+    monumentBase.position.set(-45, 1.5, -45);
+    const obelisk = new THREE.Mesh(new THREE.BoxGeometry(2.5, 14, 2.5), new THREE.MeshLambertMaterial({ color: 0xecf0f1 }));
+    obelisk.position.set(-45, 9, -45);
+    scene.add(monumentBase, obelisk);
+
+    // LANDMARK 2: SM-Style Blue Supermall (North-East)
+    const mallBody = new THREE.Mesh(new THREE.BoxGeometry(55, 18, 36), new THREE.MeshLambertMaterial({ color: 0x0055cc }));
+    mallBody.position.set(52, 9, -45);
+    const mallTrim = new THREE.Mesh(new THREE.BoxGeometry(56, 3, 37), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    mallTrim.position.set(52, 16, -45);
+    scene.add(mallBody, mallTrim);
+
+    // LANDMARK 3: Barangay Hall & Sari-Sari Store (South-West)
+    const brgyHall = new THREE.Mesh(new THREE.BoxGeometry(26, 10, 20), new THREE.MeshLambertMaterial({ color: 0xf39c12 }));
+    brgyHall.position.set(-38, 5, 38);
+    const sariStore = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 8), new THREE.MeshLambertMaterial({ color: 0xe74c3c }));
+    sariStore.position.set(-22, 3, 25);
+    scene.add(brgyHall, sariStore);
+
+    // Makati / BGC Skyscrapers (South-East)
+    const bColors = [0x34495e, 0x2980b9, 0x7f8c8d, 0x16a085];
+    for (let x = 35; x <= 140; x += 35) {
+      for (let z = 35; z <= 140; z += 35) {
+        const h = 22 + Math.random() * 38;
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(18, h, 18),
+          new THREE.MeshLambertMaterial({ color: bColors[Math.floor(Math.random() * bColors.length)] })
+        );
+        b.position.set(x, h / 2, z);
+        scene.add(b);
+      }
+    }
+
+    // Player Character
+    const player = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.6, 0.6), new THREE.MeshLambertMaterial({ color: 0x0038a8 }));
+    body.position.y = 1.3;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshLambertMaterial({ color: 0xe0ac69 }));
+    head.position.y = 2.5;
+    player.add(body, head);
+    player.position.set(5, 0, 12);
+    scene.add(player);
+
+    // Pinoy Jeepney Vehicle
+    const jeep = new THREE.Group();
+    const jeepBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 6.2), new THREE.MeshLambertMaterial({ color: 0xfcd116 }));
+    jeepBody.position.y = 1.0;
+    const jeepHood = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 1.8), new THREE.MeshLambertMaterial({ color: 0xce1126 }));
+    jeepHood.position.set(0, 1.1, -2.3);
+    const jeepRoof = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.25, 4.6), new THREE.MeshLambertMaterial({ color: 0x0038a8 }));
+    jeepRoof.position.set(0, 2.3, 0.7);
+    jeep.add(jeepBody, jeepHood, jeepRoof);
+
+    // Roof Pillars
+    [[-1.15, -1.4], [1.15, -1.4], [-1.15, 2.8], [1.15, 2.8]].forEach(p => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.18), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      pillar.position.set(p[0], 1.85, p[1]);
+      jeep.add(pillar);
+    });
+
+    // Wheels
+    const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.45, 12);
+    const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    [[-1.35, -2.0], [1.35, -2.0], [-1.35, 2.0], [1.35, 2.0]].forEach(pos => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(pos[0], 0.55, pos[1]);
+      jeep.add(w);
+    });
+    jeep.position.set(0, 0, 0);
+    scene.add(jeep);
+
+    // Controls
+    const keys = { up: false, down: false, left: false, right: false };
+    let inJeep = false;
+    let jeepSpeed = 0;
+    let playerVelY = 0;
+    let isGrounded = true;
+
+    function bindBtn(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+      el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
+      el.addEventListener('mousedown', () => keys[key] = true);
+      el.addEventListener('mouseup', () => keys[key] = false);
+    }
+    bindBtn('btn-up', 'up');
+    bindBtn('btn-down', 'down');
+    bindBtn('btn-left', 'left');
+    bindBtn('btn-right', 'right');
+
+    const enterBtn = document.getElementById('btn-enter');
+    const jumpBtn = document.getElementById('btn-jump');
+    const areaText = document.getElementById('area-text');
+    const speedText = document.getElementById('speed-text');
+
+    enterBtn.addEventListener('click', () => {
+      if (!inJeep && player.position.distanceTo(jeep.position) < 6.5) {
+        inJeep = true;
+        player.visible = false;
+        enterBtn.innerText = "BABA";
+        jumpBtn.innerText = "PRENO";
+      } else if (inJeep) {
+        inJeep = false;
+        player.visible = true;
+        player.position.copy(jeep.position).add(new THREE.Vector3(2.8, 0, 0));
+        jeepSpeed = 0;
+        enterBtn.innerText = "JEEPNEY";
+        jumpBtn.innerText = "JUMP";
+      }
+    });
+
+    jumpBtn.addEventListener('click', () => {
+      if (!inJeep && isGrounded) {
+        playerVelY = 0.28;
+        isGrounded = false;
+      } else if (inJeep) {
+        jeepSpeed *= 0.25;
+      }
+    });
+
+    function updateAreaLabel(x, z) {
+      if (x < -15 && z < -15) areaText.innerText = "Luneta Park (Manila)";
+      else if (x > 15 && z < -15) areaText.innerText = "SM Supermall";
+      else if (x < -15 && z > 15) areaText.innerText = "Barangay & Sari-Sari";
+      else if (x > 15 && z > 15) areaText.innerText = "Makati / BGC Skyline";
+      else areaText.innerText = "EDSA Highway";
+    }
+
+    function animate() {
